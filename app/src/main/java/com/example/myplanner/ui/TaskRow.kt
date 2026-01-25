@@ -1,90 +1,59 @@
-package com.example.myplanner.ui
+package com.example.myplanner.ui.components
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.Color
 import com.example.myplanner.data.TaskEntity
+import com.example.myplanner.data.TaskType
 
 @Composable
 fun TaskRow(
     task: TaskEntity,
     onTaskChanged: (TaskEntity) -> Unit,
     onTaskDeleted: (TaskEntity) -> Unit,
-    onTaskEdited: (TaskEntity) -> Unit
+    onTaskEdited: (TaskEntity) -> Unit,
+    modifier: Modifier = Modifier
 ) {
-    var showDialog by remember { mutableStateOf(false) }
-    var editedText by remember { mutableStateOf(task.name) }
-
-    // --- Edit Dialog ---
-    if (showDialog) {
-        AlertDialog(
-            onDismissRequest = { showDialog = false },
-            title = { Text("Edit Task") },
-            text = {
-                TextField(
-                    value = editedText,
-                    onValueChange = { editedText = it },
-                    placeholder = { Text("Task name") },
-                    singleLine = true
-                )
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    if (editedText.isNotBlank()) {
-                        onTaskEdited(task.copy(name = editedText))
-                        showDialog = false
-                    }
-                }) {
-                    Text("Save")
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showDialog = false }) {
-                    Text("Cancel")
-                }
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Checkbox(
+            checked = task.completed,
+            onCheckedChange = {
+                onTaskChanged(task.copy(completed = it))
             }
         )
-    }
 
-    // --- Task Row UI ---
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 4.dp)
-            .clickable { showDialog = true },
-        elevation = CardDefaults.cardElevation(4.dp)
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(12.dp),
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Text(
-                text = task.name,
-                modifier = Modifier.weight(1f),
-                textDecoration = if (task.isDone) TextDecoration.LineThrough else TextDecoration.None,
-                style = MaterialTheme.typography.bodyLarge
-            )
+        Text(
+            text = task.name,
+            modifier = Modifier.weight(1f)
+        )
 
-            Row {
-                Checkbox(
-                    checked = task.isDone,
-                    onCheckedChange = { checked ->
-                        onTaskChanged(task.copy(isDone = checked))
-                    }
-                )
+        IconButton(onClick = { onTaskEdited(task) }) {
+            Icon(Icons.Default.Edit, contentDescription = "Edit")
+        }
 
-                Spacer(modifier = Modifier.width(8.dp))
-
-                Button(onClick = { onTaskDeleted(task) }) {
-                    Text("Delete")
-                }
-            }
+        IconButton(onClick = { onTaskDeleted(task) }) {
+            Icon(Icons.Default.Delete, contentDescription = "Delete")
         }
     }
+}
+
+// Helper for TaskType color
+fun TaskType.color(): Color = when(this) {
+    TaskType.GENERAL -> Color(0xFF607D8B)
+    TaskType.WORK -> Color(0xFF3F51B5)
+    TaskType.PERSONAL -> Color(0xFF009688)
+    TaskType.HEALTH -> Color(0xFFE91E63)
+    TaskType.STUDY -> Color(0xFF795548)
 }

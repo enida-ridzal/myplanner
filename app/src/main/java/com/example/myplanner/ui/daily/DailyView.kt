@@ -15,15 +15,17 @@ import com.example.myplanner.ui.components.Panel
 import com.example.myplanner.ui.components.TaskRow
 import java.time.LocalDate
 
+
+
 @Composable
 fun DailyView(
     date: LocalDate,
     tasks: List<TaskEntity>,
     onTaskChanged: (TaskEntity) -> Unit,
     onTaskDeleted: (TaskEntity) -> Unit,
+    onTaskEdited: (TaskEntity) -> Unit, // Added this parameter
     onBack: () -> Unit
 ) {
-    // Use the selected date from parent (NOT LocalDate.now())
     val currentDate = date
 
     Column(
@@ -42,9 +44,12 @@ fun DailyView(
             modifier = Modifier.padding(bottom = 12.dp)
         )
 
+        TextButton(onClick = onBack) {
+            Text("← Back")
+        }
+
         // Tasks Panel
         Panel(title = "Tasks") {
-
             if (tasks.isEmpty()) {
                 Text(
                     text = "No tasks for this day",
@@ -59,14 +64,16 @@ fun DailyView(
                         TaskRow(
                             task = task,
                             onTaskChanged = onTaskChanged,
-                            onTaskDeleted = onTaskDeleted
+                            onTaskDeleted = onTaskDeleted,
+                            onTaskEdited = onTaskEdited,  // Added this
+                            modifier = Modifier.fillMaxWidth()
                         )
                     }
                 }
             }
         }
 
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(8.dp))
 
         // Optional panels
         Panel(title = "Goals") {
@@ -122,3 +129,5 @@ fun DailyView(
         }
     }
 }
+
+
