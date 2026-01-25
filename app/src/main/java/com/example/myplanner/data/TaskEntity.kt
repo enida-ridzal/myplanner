@@ -6,9 +6,10 @@ import java.time.LocalDate
 
 @Entity(tableName = "tasks")
 data class TaskEntity(
-    @PrimaryKey(autoGenerate = true) val id: Int = 0,
+    @PrimaryKey(autoGenerate = true)
+    val id: Int = 0,
     val name: String,
-    val date: LocalDate,
+    val date: LocalDate,// ✅ LocalDate, not String
     val type: TaskType = TaskType.GENERAL,
     val completed: Boolean = false
 )

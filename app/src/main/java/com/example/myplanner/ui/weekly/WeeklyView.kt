@@ -20,7 +20,10 @@ fun WeeklyView(
     tasksByDate: Map<LocalDate, List<TaskEntity>>,
     onDaySelected: (LocalDate) -> Unit,
     onBack: () -> Unit
-) {
+)
+
+
+{
     Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
 
         // Header with Back button

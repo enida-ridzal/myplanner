@@ -1,11 +1,15 @@
 package com.example.myplanner.ui
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.myplanner.data.*
 import com.example.myplanner.data.TaskDatabase
 import com.example.myplanner.data.TaskEntity
 import com.example.myplanner.data.TaskRepository
@@ -18,14 +22,21 @@ import com.example.myplanner.viewmodel.TaskViewModelFactory
 import java.time.LocalDate
 import java.time.YearMonth
 
+
+
+// --- Enum for ViewMode ---
 enum class ViewMode {
     DAILY, WEEKLY, MONTHLY, YEARLY
 }
 
+
 @Composable
 fun MyLifeOrganizerApp() {
 
-    // --- ViewModel ---
+
+
+    // --- Initialize Repository & ViewModel ---
+    // ovo se pravo rijetko mjenja
     val context = LocalContext.current
     val dao = TaskDatabase.getDatabase(context).taskDao()
     val repository = remember { TaskRepository(dao) }
@@ -34,20 +45,45 @@ fun MyLifeOrganizerApp() {
         factory = TaskViewModelFactory(repository)
     )
 
+
+
+
+
+    //// --- App state ---
     // ✅ MUST be var + by remember
-    var selectedDate by remember {
-        mutableStateOf(LocalDate.now())
+    var selectedDate by remember { mutableStateOf(LocalDate.now())
+    }
+    var viewMode by remember { mutableStateOf(ViewMode.MONTHLY)
     }
 
-    var viewMode by remember {
-        mutableStateOf(ViewMode.MONTHLY)
-    }
 
-    val tasks by taskViewModel.tasks.collectAsState()
 
+
+
+    // --- Observe tasks ---
+    val tasks by taskViewModel.tasks.collectAsState(initial = emptyList())
+
+
+
+
+
+    // --- Group tasks by LocalDate ---
     val tasksByDate = remember(tasks) {
         tasks.groupBy { it.date }
     }
+
+
+
+
+// --- Scaffold ---
+//    In Python coding,
+//    scaffolding refers to the technique of automatically generating the basic,
+//    boilerplate code and directory structure for a new project or a component within a project.
+//    It is used to provide a ready-made foundation, allowing developers to skip repetitive
+//    setup tasks and jump straight into writing the core business logic.
+//
+    //By using scaffolding, developers can focus on unique problem-solving rather
+    //than repetitive setup tasks, leading to more efficient and consistent software development
 
     Scaffold { paddingValues ->
         Box(
@@ -58,44 +94,34 @@ fun MyLifeOrganizerApp() {
 
             when (viewMode) {
 
+
+                // --- Daily View ---
                 ViewMode.DAILY -> DailyView(
-                    date = selectedDate,
+                    date = selectedDate, // ✅ parameter name must match DailyView.kt
                     tasks = tasksByDate[selectedDate] ?: emptyList(),
                     onTaskChanged = taskViewModel::toggleTaskCompletion,
                     onTaskDeleted = taskViewModel::deleteTask,
-                    onTaskEdited = {},
-                    onBack = { viewMode = ViewMode.MONTHLY }
+                    onTaskEdited = { /* implement edit logic */ },  //2do
+                    onBack = { viewMode = ViewMode.MONTHLY }// ✅ matches DailyView parameter
                 )
 
+
+                // --- Weekly View / PlannerScreen ---
                 ViewMode.WEEKLY -> WeeklyView(
-                    weekStartDate = selectedDate,
+                    weekStartDate = selectedDate,// ✅ parameter must match WeeklyView.kt
                     tasksByDate = tasksByDate,
-                    onDaySelected = {
-                        selectedDate = it
+                    onDaySelected = { date ->// ✅ must match the parameter name in WeeklyView.kt
+                        selectedDate = date
                         viewMode = ViewMode.DAILY
                     },
                     onBack = { viewMode = ViewMode.MONTHLY }
                 )
 
-                ViewMode.MONTHLY -> PlannerScreen(
-                    selectedDate = selectedDate,
-                    tasks = tasks,
-                    onDaySelected = {
-                        selectedDate = it
-                        viewMode = ViewMode.DAILY
-                    },
-                    onTaskChanged = taskViewModel::toggleTaskCompletion,
-                    onTaskDeleted = taskViewModel::deleteTask,
-                    onAddTask = { type, date, name ->
-                        taskViewModel.addTask(
-                            TaskEntity(
-                                name = name,
-                                date = date,
-                                type = type
-                            )
-                        )
-                    }
-                )
+
+
+
+                // --- Monthly / PlannerScreen ---
+                ViewMode.MONTHLY -> PlannerScreen(viewModel = taskViewModel) // ✅ pass ViewModel
 
 
 

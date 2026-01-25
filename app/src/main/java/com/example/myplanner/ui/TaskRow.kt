@@ -5,7 +5,7 @@ import androidx.compose.material3.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -21,6 +21,9 @@ fun TaskRow(
     onTaskEdited: (TaskEntity) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    // Local state for checkbox so UI updates immediately
+    var isChecked by remember { mutableStateOf(task.completed) }
+
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -28,15 +31,21 @@ fun TaskRow(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Checkbox(
-            checked = task.completed,
-            onCheckedChange = {
-                onTaskChanged(task.copy(completed = it))
-            }
+            checked = isChecked,
+            onCheckedChange = { checked ->
+                isChecked = checked
+                onTaskChanged(task.copy(completed = checked))
+            },
+            colors = CheckboxDefaults.colors(
+                checkedColor = task.type.color()
+            )
         )
 
         Text(
             text = task.name,
-            modifier = Modifier.weight(1f)
+            modifier = Modifier
+                .weight(1f)
+                .padding(start = 8.dp)
         )
 
         IconButton(onClick = { onTaskEdited(task) }) {
@@ -49,7 +58,7 @@ fun TaskRow(
     }
 }
 
-// Helper for TaskType color
+// Helper to get color based on TaskType
 fun TaskType.color(): Color = when(this) {
     TaskType.GENERAL -> Color(0xFF607D8B)
     TaskType.WORK -> Color(0xFF3F51B5)
