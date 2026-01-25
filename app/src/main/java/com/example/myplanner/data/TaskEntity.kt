@@ -1,14 +1,14 @@
 package com.example.myplanner.data
 
-import java.time.LocalDate
 import androidx.room.Entity
 import androidx.room.PrimaryKey
+import java.time.LocalDate
 
 @Entity(tableName = "tasks")
 data class TaskEntity(
-    @PrimaryKey(autoGenerate = true)
-    val id: Int = 0,
+    @PrimaryKey(autoGenerate = true) val id: Int = 0,
     val name: String,
-    val isDone: Boolean = false,
-    val date: LocalDate // <-- new field
+    val date: LocalDate,
+    val type: TaskType = TaskType.GENERAL,
+    val completed: Boolean = false
 )

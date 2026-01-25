@@ -1,31 +1,35 @@
 package com.example.myplanner.data
 
 import android.content.Context
-import androidx.room.*
-import java.time.LocalDate
+import androidx.room.Database
+import androidx.room.Room
+import androidx.room.RoomDatabase
+import androidx.room.TypeConverters
 
-
-
-
-// --- Room Database ---
-@Database(entities = [TaskEntity::class], version = 2) // increment version
+// --- Database definition ---
+@Database(
+    entities = [TaskEntity::class],
+    version = 1,
+    exportSchema = false
+)
 @TypeConverters(Converters::class)
 abstract class TaskDatabase : RoomDatabase() {
+
     abstract fun taskDao(): TaskDao
 
     companion object {
+
         @Volatile
         private var INSTANCE: TaskDatabase? = null
 
+        // --- Singleton access ---
         fun getDatabase(context: Context): TaskDatabase {
             return INSTANCE ?: synchronized(this) {
                 val instance = Room.databaseBuilder(
                     context.applicationContext,
                     TaskDatabase::class.java,
-                    "task_database"
-                )
-                    .fallbackToDestructiveMigration() // <- allows schema changes without crash
-                    .build()
+                    "tasks_database"
+                ).build()
                 INSTANCE = instance
                 instance
             }

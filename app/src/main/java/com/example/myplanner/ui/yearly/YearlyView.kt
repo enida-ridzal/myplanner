@@ -23,7 +23,8 @@ fun YearlyView(
     onDaySelected: (LocalDate) -> Unit,
     onMonthSelected: (YearMonth) -> Unit,
     onPreviousYear: () -> Unit,
-    onNextYear: () -> Unit
+    onNextYear: () -> Unit,
+    onBack: () -> Unit // ✅ must be here
 ) {
     Column(
         modifier = Modifier
