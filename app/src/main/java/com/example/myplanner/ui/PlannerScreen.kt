@@ -20,36 +20,58 @@ import com.example.myplanner.viewmodel.TaskViewModelFactory
 import java.time.LocalDate
 import java.time.YearMonth
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
-import androidx.compose.material.icons.filled.ArrowForward
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import com.example.myplanner.ui.components.TaskRow
 
+
+
+
+
 @Composable
-fun PlannerScreen(viewModel: TaskViewModel) {
+fun PlannerScreen(viewModel: TaskViewModel) {  //Removed the internal viewModel creation — now it only uses the viewModel passed as a parameter.
+//i vise se ne koristi import androidx.lifecycle.viewmodel.compose.viewModel
 
-    val context = LocalContext.current
-    val taskDao = TaskDatabase.getDatabase(context).taskDao()
-    val repository = TaskRepository(taskDao)
+//    //inicializacija pocetnog screena (ovdje je bila internal viewModel creation):
+//    val context = LocalContext.current
+//    val taskDao = TaskDatabase.getDatabase(context).taskDao()
+//    val repository = TaskRepository(taskDao)
+//
+//    val viewModel: TaskViewModel = viewModel(
+//        factory = TaskViewModelFactory(repository)
+//    )
 
-    val viewModel: TaskViewModel = viewModel(
-        factory = TaskViewModelFactory(repository)
-    )
+
+
+
 
     // --- App State ---
     var selectedDate by remember { mutableStateOf(LocalDate.now()) }
     var selectedMonthIndex by remember { mutableStateOf(selectedDate.monthValue - 1) }
 
-    val tasks by viewModel.tasks.collectAsState()
+    val tasks by viewModel.tasks.collectAsState(initial = emptyList()) //insures no runtime crash.
+
+
+
+
+
 
     // --- Filter tasks by type ---
     val todos = tasks.filter { it.type == TaskType.WORK }
     val goals = tasks.filter { it.type == TaskType.GENERAL }
     val exercises = tasks.filter { it.type == TaskType.HEALTH }
 
+
+
+
     // Dialog state
     var showDialog by remember { mutableStateOf(false) }
     var newTaskName by remember { mutableStateOf("") }
     var currentType by remember { mutableStateOf(TaskType.GENERAL) }
+
+
+
+
 
     Column(
         modifier = Modifier
@@ -58,20 +80,28 @@ fun PlannerScreen(viewModel: TaskViewModel) {
             .padding(bottom = 16.dp)
     ) {
 
+
+
+
+
         // --- Month & Year Header ---
         Row(
+
+            //inicijalizacija pocetnog screena kako ce i gdje sta da stoji za mjesec i godinu header:
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp, vertical = 8.dp)
         ) {
+
             IconButton(onClick = {
                 selectedDate = selectedDate.minusMonths(1)
                 selectedMonthIndex = selectedDate.monthValue - 1
             }) {
-                Icon(Icons.Default.ArrowBack, contentDescription = "Previous Month")
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Previous Month")
             }
+
 
             Text(
                 text = "${selectedDate.month.name.lowercase().replaceFirstChar { it.uppercase() }} ${selectedDate.year}",
@@ -82,9 +112,13 @@ fun PlannerScreen(viewModel: TaskViewModel) {
                 selectedDate = selectedDate.plusMonths(1)
                 selectedMonthIndex = selectedDate.monthValue - 1
             }) {
-                Icon(Icons.Default.ArrowForward, contentDescription = "Next Month")
+                Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = "Next Month")
             }
         }
+
+
+
+
 
         // --- Optional: Full Month Strip ---
         Row(
@@ -121,6 +155,9 @@ fun PlannerScreen(viewModel: TaskViewModel) {
                 }
             }
         }
+
+
+
 
         // --- Day Strip ---
         val daysInMonth = YearMonth.of(selectedDate.year, selectedDate.monthValue).lengthOfMonth()
