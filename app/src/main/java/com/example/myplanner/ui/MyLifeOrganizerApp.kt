@@ -14,13 +14,18 @@ import com.example.myplanner.data.TaskDatabase
 import com.example.myplanner.data.TaskEntity
 import com.example.myplanner.data.TaskRepository
 import com.example.myplanner.ui.daily.DailyView
-import com.example.myplanner.ui.screens.PlannerScreen
+import com.example.myplanner.ui.PlannerScreen
+import com.example.myplanner.ui.monthly.MonthlyView
 import com.example.myplanner.ui.weekly.WeeklyView
 import com.example.myplanner.ui.yearly.YearlyView
 import com.example.myplanner.viewmodel.TaskViewModel
 import com.example.myplanner.viewmodel.TaskViewModelFactory
 import java.time.LocalDate
 import java.time.YearMonth
+import kotlinx.coroutines.flow.map
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.collectAsState
+import kotlinx.coroutines.flow.collectLatest
 
 
 
@@ -53,7 +58,7 @@ fun MyLifeOrganizerApp() {
     // ✅ MUST be var + by remember
     var selectedDate by remember { mutableStateOf(LocalDate.now())
     }
-    var viewMode by remember { mutableStateOf(ViewMode.MONTHLY)
+    var viewMode by remember { mutableStateOf(ViewMode.MONTHLY) //prvo stp vidimo je mjesecni pregled
     }
 
 
@@ -61,15 +66,12 @@ fun MyLifeOrganizerApp() {
 
 
     // --- Observe tasks ---
-    val tasks by taskViewModel.tasks.collectAsState(initial = emptyList())
+    // --- Collect all tasks from ViewModel ---
+    val tasksList: List<TaskEntity> by taskViewModel.tasks.collectAsState(initial = emptyList())
 
-
-
-
-
-    // --- Group tasks by LocalDate ---
-    val tasksByDate = remember(tasks) {
-        tasks.groupBy { it.date }
+    // --- Group tasks by date for quick access ---
+    val tasksByDate: Map<LocalDate, List<TaskEntity>> = remember(tasksList) {
+        tasksList.groupBy { it.date }
     }
 
 
@@ -84,46 +86,36 @@ fun MyLifeOrganizerApp() {
 //
     //By using scaffolding, developers can focus on unique problem-solving rather
     //than repetitive setup tasks, leading to more efficient and consistent software development
+    //na nasem su ovo preveli kao "skela" vjerovatno nesto kao kostur
+
 
     Scaffold { paddingValues ->
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(paddingValues)
-        ) {
+        Box(modifier = Modifier.fillMaxSize().padding(paddingValues)) {
 
             when (viewMode) {
-
-
-                // --- Daily View ---
                 ViewMode.DAILY -> DailyView(
-                    date = selectedDate, // ✅ parameter name must match DailyView.kt
-                    tasks = tasksByDate[selectedDate] ?: emptyList(),
-                    onTaskChanged = taskViewModel::toggleTaskCompletion,
-                    onTaskDeleted = taskViewModel::deleteTask,
-                    onTaskEdited = { /* implement edit logic */ },  //2do
-                    onBack = { viewMode = ViewMode.MONTHLY }// ✅ matches DailyView parameter
+                    date = selectedDate,
+                    taskViewModel = taskViewModel,
+                    onBack = { viewMode = ViewMode.MONTHLY } // Go back to month view
                 )
 
-
-                // --- Weekly View / PlannerScreen ---
                 ViewMode.WEEKLY -> WeeklyView(
-                    weekStartDate = selectedDate,// ✅ parameter must match WeeklyView.kt
+                    weekStartDate = selectedDate,
                     tasksByDate = tasksByDate,
-                    onDaySelected = { date ->// ✅ must match the parameter name in WeeklyView.kt
+                    onDaySelected = { date ->
                         selectedDate = date
                         viewMode = ViewMode.DAILY
                     },
                     onBack = { viewMode = ViewMode.MONTHLY }
                 )
 
-
-
-
-                // --- Monthly / PlannerScreen ---
-                ViewMode.MONTHLY -> PlannerScreen(viewModel = taskViewModel) // ✅ pass ViewModel
-
-
+                ViewMode.MONTHLY -> PlannerScreen(
+                    viewModel = taskViewModel,
+                    onDaySelected = { date ->
+                        selectedDate = date
+                        viewMode = ViewMode.DAILY
+                    }
+                )
 
                 ViewMode.YEARLY -> YearlyView(
                     year = selectedDate.year,
@@ -132,13 +124,13 @@ fun MyLifeOrganizerApp() {
                         selectedDate = date
                         viewMode = ViewMode.DAILY
                     },
-                    onMonthSelected = { month: YearMonth ->
+                    onMonthSelected = { month ->
                         selectedDate = month.atDay(1)
                         viewMode = ViewMode.MONTHLY
                     },
                     onPreviousYear = { selectedDate = selectedDate.minusYears(1) },
                     onNextYear = { selectedDate = selectedDate.plusYears(1) },
-                    onBack = { viewMode = ViewMode.MONTHLY } // ✅ ADD THIS
+                    onBack = { viewMode = ViewMode.MONTHLY }
                 )
             }
         }

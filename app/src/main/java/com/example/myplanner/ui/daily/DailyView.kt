@@ -11,22 +11,43 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.example.myplanner.data.TaskEntity
+import com.example.myplanner.data.TaskType
 import com.example.myplanner.ui.components.Panel
 import com.example.myplanner.ui.components.TaskRow
 import java.time.LocalDate
+import com.example.myplanner.viewmodel.TaskViewModel
+import kotlinx.coroutines.flow.map
 
 
+
+//Dnevni pregled - sta vidis kada kliknes na dan:
+//DailyView should never store tasks in its own state. Always render tasks passed in as parameter.
+// That way, whenever tasks changes in MyLifeOrganizerApp, Compose correctly re-renders only the tasks for that day.
 
 @Composable
 fun DailyView(
+
+    //inicializacija dnevnog pogleda:
     date: LocalDate,
-    tasks: List<TaskEntity>,
-    onTaskChanged: (TaskEntity) -> Unit,
-    onTaskDeleted: (TaskEntity) -> Unit,
-    onTaskEdited: (TaskEntity) -> Unit, // Added this parameter
+    taskViewModel: TaskViewModel,   // pass ViewModel instead of filtered tasks
     onBack: () -> Unit
 ) {
-    val currentDate = date
+
+    // --- Dialog state ---
+    var newTaskName by remember { mutableStateOf("") }
+    var currentType by remember { mutableStateOf(TaskType.GENERAL) }
+    var showDialog by remember { mutableStateOf(false) }
+
+
+
+    // --- Collect tasks for this day live from ViewModel ---
+    val tasksForDay by taskViewModel.tasks
+        .map { tasks -> tasks.filter { it.date == date } } // Flow<List<TaskEntity>>
+        .collectAsState(initial = emptyList()) // State<List<TaskEntity>>
+
+
+
+
 
     Column(
         modifier = Modifier
@@ -37,9 +58,7 @@ fun DailyView(
 
         // Header
         Text(
-            text = "Tasks for ${currentDate.dayOfMonth} " +
-                    currentDate.month.name.lowercase()
-                        .replaceFirstChar { it.uppercase() },
+            text = "Tasks for ${date.dayOfMonth} ${date.month.name.lowercase().replaceFirstChar { it.uppercase() }}",
             style = MaterialTheme.typography.titleMedium,
             modifier = Modifier.padding(bottom = 12.dp)
         )
@@ -48,34 +67,51 @@ fun DailyView(
             Text("← Back")
         }
 
-        // Tasks Panel
+        Spacer(modifier = Modifier.height(8.dp))
+
+
+
+
+
+
+
+        // --- Tasks Panel ---
         Panel(title = "Tasks") {
-            if (tasks.isEmpty()) {
+            if (tasksForDay.isEmpty()) {
                 Text(
                     text = "No tasks for this day",
                     color = Color.Gray,
                     modifier = Modifier.padding(8.dp)
                 )
             } else {
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    tasks.forEach { task ->
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    tasksForDay.forEach { task ->
                         TaskRow(
                             task = task,
-                            onTaskChanged = onTaskChanged,
-                            onTaskDeleted = onTaskDeleted,
-                            onTaskEdited = onTaskEdited,  // Added this
+                            onTaskChanged = taskViewModel::toggleTaskCompletion,
+                            onTaskDeleted = taskViewModel::deleteTask,
+                            onTaskEdited = {},
                             modifier = Modifier.fillMaxWidth()
                         )
                     }
                 }
             }
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            // Add Task button
+            TextButton(onClick = {
+                currentType = TaskType.GENERAL
+                newTaskName = ""
+                showDialog = true
+            }) {
+                Text("+ Add Task")
+            }
         }
 
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(16.dp))
 
-        // Optional panels
+        // Optional Panels (Goals, Lunch, Motivation) if you want
         Panel(title = "Goals") {
             Box(
                 modifier = Modifier
@@ -83,9 +119,7 @@ fun DailyView(
                     .height(40.dp)
                     .background(Color(0xFFD1C4E9)),
                 contentAlignment = Alignment.Center
-            ) {
-                Text("Short Term Goal")
-            }
+            ) { Text("Short Term Goal") }
 
             Spacer(modifier = Modifier.height(4.dp))
 
@@ -95,9 +129,7 @@ fun DailyView(
                     .height(40.dp)
                     .background(Color(0xFFB39DDB)),
                 contentAlignment = Alignment.Center
-            ) {
-                Text("Long Term Goal")
-            }
+            ) { Text("Long Term Goal") }
         }
 
         Spacer(modifier = Modifier.height(8.dp))
@@ -109,9 +141,7 @@ fun DailyView(
                     .height(40.dp)
                     .background(Color(0xFFFFE0B2)),
                 contentAlignment = Alignment.Center
-            ) {
-                Text("Lunch Suggestion")
-            }
+            ) { Text("Lunch Suggestion") }
         }
 
         Spacer(modifier = Modifier.height(8.dp))
@@ -123,11 +153,35 @@ fun DailyView(
                     .height(80.dp)
                     .background(Color(0xFFBBDEFB)),
                 contentAlignment = Alignment.Center
-            ) {
-                Text("Daily Motivation")
-            }
+            ) { Text("Daily Motivation") }
         }
     }
+
+    // --- Add Task Dialog ---
+    if (showDialog) {
+        AlertDialog(
+            onDismissRequest = { showDialog = false },
+            title = { Text("Add new ${currentType.name.lowercase().replaceFirstChar { it.uppercase() }}") },
+            text = {
+                TextField(
+                    value = newTaskName,
+                    onValueChange = { newTaskName = it },
+                    placeholder = { Text("Enter task name") }
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    if (newTaskName.isNotBlank()) {
+                        taskViewModel.addTask(
+                            TaskEntity(name = newTaskName, date = date, type = currentType)
+                        )
+                        showDialog = false
+                    }
+                }) { Text("Add") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDialog = false }) { Text("Cancel") }
+            }
+        )
+    }
 }
-
-

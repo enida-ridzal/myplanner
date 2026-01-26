@@ -6,15 +6,16 @@ import kotlinx.coroutines.flow.Flow
 @Dao
 interface TaskDao {
 
-    @Query("SELECT * FROM tasks")
-    suspend fun getAllTasks(): List<TaskEntity>
+    // ✅ Returns a Flow of all tasks sorted by date
+    @Query("SELECT * FROM tasks ORDER BY date ASC")
+    fun getAllTasks(): Flow<List<TaskEntity>>
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Insert
     suspend fun insertTask(task: TaskEntity)
-
-    @Update
-    suspend fun updateTask(task: TaskEntity)
 
     @Delete
     suspend fun deleteTask(task: TaskEntity)
+
+    @Update
+    suspend fun updateTask(task: TaskEntity)
 }

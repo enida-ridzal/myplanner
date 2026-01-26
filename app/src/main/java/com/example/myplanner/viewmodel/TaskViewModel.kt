@@ -4,40 +4,39 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.myplanner.data.TaskEntity
 import com.example.myplanner.data.TaskRepository
-import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 class TaskViewModel(private val repository: TaskRepository) : ViewModel() {
 
-    private val _tasks = MutableStateFlow<List<TaskEntity>>(emptyList())
-    val tasks: StateFlow<List<TaskEntity>> get() = _tasks
+    // --- StateFlow of all tasks ---
+    val tasks: StateFlow<List<TaskEntity>> = repository.getAllTasksFlow()
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = emptyList()
+        )
 
-    fun loadTasks() {
-        viewModelScope.launch {
-            _tasks.value = repository.getAllTasks()
-        }
-    }
-
+    // --- Add a new task ---
     fun addTask(task: TaskEntity) {
         viewModelScope.launch {
             repository.insertTask(task)
-            loadTasks()
         }
     }
 
+    // --- Delete a task ---
     fun deleteTask(task: TaskEntity) {
         viewModelScope.launch {
             repository.deleteTask(task)
-            loadTasks()
         }
     }
 
+    // --- Toggle task completion ---
     fun toggleTaskCompletion(task: TaskEntity) {
         viewModelScope.launch {
-            val updatedTask = task.copy(completed = !task.completed)
-            repository.updateTask(updatedTask)
-            loadTasks()
+            repository.toggleCompletion(task)
         }
     }
 }

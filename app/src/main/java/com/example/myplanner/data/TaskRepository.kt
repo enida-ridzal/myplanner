@@ -1,20 +1,18 @@
 package com.example.myplanner.data
 
-class TaskRepository(private val taskDao: TaskDao) {
+import kotlinx.coroutines.flow.Flow
 
-    suspend fun getAllTasks(): List<TaskEntity> {
-        return taskDao.getAllTasks()
+class TaskRepository(private val dao: TaskDao) {
+
+    fun getAllTasksFlow(): Flow<List<TaskEntity>> {
+        return dao.getAllTasks() // ✅ Now this works
     }
 
-    suspend fun insertTask(task: TaskEntity) {
-        taskDao.insertTask(task)
-    }
+    suspend fun insertTask(task: TaskEntity) = dao.insertTask(task)
 
-    suspend fun updateTask(task: TaskEntity) {
-        taskDao.updateTask(task)
-    }
+    suspend fun deleteTask(task: TaskEntity) = dao.deleteTask(task)
 
-    suspend fun deleteTask(task: TaskEntity) {
-        taskDao.deleteTask(task)
+    suspend fun toggleCompletion(task: TaskEntity) {
+        dao.updateTask(task.copy(completed = !task.completed))
     }
 }

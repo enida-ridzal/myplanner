@@ -14,6 +14,13 @@ import androidx.compose.ui.unit.dp
 import com.example.myplanner.data.TaskEntity
 import java.time.LocalDate
 
+
+
+
+//Sedmicni pogled na aktivnosti svih dana u toku sedmice:
+
+
+
 @Composable
 fun WeeklyView(
     weekStartDate: LocalDate,
@@ -45,6 +52,9 @@ fun WeeklyView(
         }
 
         Spacer(modifier = Modifier.height(16.dp))
+
+
+
 
         // Days in the week (7 days)
         val daysOfWeek = (0..6).map { weekStartDate.plusDays(it.toLong()) }
